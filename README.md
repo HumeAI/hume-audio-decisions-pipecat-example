@@ -1,6 +1,6 @@
-# Pipecat voice agent with Hume Audio Decisions
+# Adding Audio Decisions to Pipecat
 
-A Pipecat voice agent that you talk to from the terminal. When you stop speaking, the bot asks the [Audio Decisions API](https://dev.hume.ai/audio-decisions/docs/overview) whether you sound frustrated, and the LLM sees the answer beside your transcript. The [Pipecat integration page](https://dev.hume.ai/audio-decisions/docs/integrations/pipecat) describes the Pipecat classes the bot uses.
+A Pipecat voice agent that you talk to from the terminal. When you stop speaking, the bot asks the [Audio Decisions API](https://dev.hume.ai/audio-decisions/docs/overview) whether you sound frustrated, and the LLM sees the answer beside your transcript. The [Pipecat integration page](https://dev.hume.ai/audio-decisions/docs/integrations/pipecat) describes the Pipecat classes the bot uses, and the [cookbook guide](https://dev.hume.ai/audio-decisions/cookbooks/adding-audio-decisions-to-pipecat) walks through the code.
 
 ## Prerequisites
 
