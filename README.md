@@ -1,6 +1,6 @@
 # Adding Audio Decisions to Pipecat
 
-A Pipecat voice agent that you talk to from the terminal. When you stop speaking, the bot asks the [Audio Decisions API](https://dev.hume.ai/audio-decisions/docs/overview) whether you sound frustrated, and the LLM sees the answer beside your transcript. The [Pipecat integration page](https://dev.hume.ai/audio-decisions/docs/integrations/pipecat) describes the Pipecat classes the bot uses, and the [cookbook guide](https://dev.hume.ai/audio-decisions/cookbooks/adding-audio-decisions-to-pipecat) walks through the code.
+A Pipecat voice agent that you talk to from the terminal. When you stop speaking, the bot asks the [Audio Decisions API](https://dev.hume.ai/audio-decisions/docs/overview) questions about how you sound, and the LLM sees the answers beside your transcript. The [Pipecat integration page](https://dev.hume.ai/audio-decisions/docs/integrations/pipecat) describes the Pipecat classes the bot uses, and the [cookbook guide](https://dev.hume.ai/audio-decisions/cookbooks/adding-audio-decisions-to-pipecat) walks through the code.
 
 ## Prerequisites
 
@@ -47,13 +47,13 @@ A Pipecat voice agent that you talk to from the terminal. When you stop speaking
 ## Talking to the bot
 
 1. Speak, then pause. When your turn ends, the terminal logs what the LLM receives: the reading, then your words, as in `User: ([frustration value=0.82]) This is the third time I've asked.`
-2. The value estimates the share of raters who would say you sound frustrated, from 0 to 1. At 0.6 or above, the LLM is told to acknowledge your frustration once, then focus on helping.
+2. A yes or no question's value estimates the share of raters who would answer yes, from 0 to 1. The `ExpressionPolicy` guidance tells the LLM what to do with it, such as acknowledging frustration at 0.6 or above.
 3. `(no reading)` means the turn has no answer. Either the answer arrived more than 2 seconds after you stopped speaking, which is logged as a warning, or the request failed, which is logged as an error. `HTTP 401` in that error means the Hume API key is wrong, and `HTTP 403` means your organization lacks Audio Decisions access. The bot keeps running without readings until you fix the key.
 4. Even a short reply is sent, since each clip starts up to a second before you speak, but readings are most reliable with at least 5 seconds of speech.
 
 ## How it works
 
-1. `PerceptionSource` pairs `HumeAudioClassifier` with one `YesNoQuestion`, named `frustration`.
+1. `PerceptionSource` pairs `HumeAudioClassifier` with the questions to ask, each keyed by the name that appears in the reading.
 2. `PerceptionReader` sits after speech-to-text. Each time Silero VAD reports the end of speech, it sends the clip to the API, and it holds the transcription until the answer arrives, for up to 2 seconds after you stop speaking.
 3. With `enable_expressive_conversation` on, the reading goes at the head of the user's message, and Pipecat tells the LLM how to read it. The `guidance` of the `ExpressionPolicy` says what to do at 0.6 or above. OpenAI TTS performs no expression tags, so Pipecat warns at startup that the policy's tags aren't taught; the guidance still reaches the LLM.
 4. `log_turn` logs each transcribed user turn with its reading.
