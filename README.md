@@ -7,8 +7,9 @@ A Pipecat voice agent that you talk to from the terminal. When you stop speaking
 1. macOS 14 or later on Apple silicon, or Linux on x86-64 or ARM64 with glibc 2.28 or later.
 2. Python 3.11 to 3.14. [uv](https://docs.astral.sh/uv/) installs the version in `.python-version` for you.
 3. [PortAudio](https://www.portaudio.com/), which PyAudio needs to reach your microphone and speakers. PyAudio builds from source on macOS and Linux, so install PortAudio before the dependencies. On macOS, run `brew install portaudio`. On Debian or Ubuntu, which also need a C compiler, the Python headers and the `venv` module, run `sudo apt-get install build-essential portaudio19-dev python3-dev python3-venv`.
-4. An API key from the [API keys page](https://cloud.hume.ai/settings/organization/api-keys) of the Hume Platform. Your organization needs access to the Audio Decisions API. If requests return 403, request access through the [contact form](https://www.hume.ai/contact-form).
-5. An [OpenAI API key](https://platform.openai.com/api-keys).
+4. A microphone, and headphones so the bot doesn't hear its own voice.
+5. An API key from the [API keys page](https://cloud.hume.ai/settings/organization/api-keys) of the Hume Platform. Your organization needs access to the Audio Decisions API. If requests return 403, request access through the [contact form](https://www.hume.ai/contact-form).
+6. An [OpenAI API key](https://platform.openai.com/api-keys).
 
 ## Getting started
 
@@ -40,6 +41,28 @@ A Pipecat voice agent that you talk to from the terminal. When you stop speaking
    ```
 
    A key exported in your shell takes precedence over the file.
+
+4. Start the bot with `uv run bot.py`, or `python bot.py` in the activated environment. It introduces itself, then listens. Press Ctrl+C to stop it.
+
+## Talking to the bot
+
+1. Speak, then pause. When your turn ends, the terminal logs what the LLM receives: the reading, then your words, as in `User: ([frustration value=0.82]) This is the third time I've asked.`
+2. The value estimates the share of raters who would say you sound frustrated, from 0 to 1. At 0.6 or above, the LLM is told to acknowledge your frustration once, then focus on helping.
+3. `(no reading)` means the turn has no answer. Either the answer arrived more than 2 seconds after you stopped speaking, which is logged as a warning, or the request failed, which is logged as an error. `HTTP 401` in that error means the Hume API key is wrong, and `HTTP 403` means your organization lacks Audio Decisions access. The bot keeps running without readings until you fix the key.
+4. Even a short reply is sent, since each clip starts up to a second before you speak, but readings are most reliable with at least 5 seconds of speech.
+
+## How it works
+
+1. `PerceptionSource` pairs `HumeAudioClassifier` with one `YesNoQuestion`, named `frustration`.
+2. `PerceptionReader` sits after speech-to-text. Each time Silero VAD reports the end of speech, it sends the clip to the API, and it holds the transcription until the answer arrives, for up to 2 seconds after you stop speaking.
+3. With `enable_expressive_conversation` on, the reading goes at the head of the user's message, and Pipecat tells the LLM how to read it. The `guidance` of the `ExpressionPolicy` says what to do at 0.6 or above. OpenAI TTS performs no expression tags, so Pipecat warns at startup that the policy's tags aren't taught; the guidance still reaches the LLM.
+4. `log_turn` logs each transcribed user turn with its reading.
+
+## Adapt it
+
+1. To ask something else, change the question in `questions`, or add more. Each name appears in the reading. See [Writing questions](https://dev.hume.ai/audio-decisions/docs/writing-questions).
+2. The 0.6 threshold is in the `ExpressionPolicy` guidance. Set yours from your own calls, as in [Setting thresholds](https://dev.hume.ai/audio-decisions/docs/interpreting-answers#setting-thresholds).
+3. Any Pipecat speech-to-text, LLM, or text-to-speech service can replace the OpenAI ones. With a text-to-speech service that performs expression tags, the `ExpressionPolicy` can also choose how replies are spoken, as on the [Pipecat integration page](https://dev.hume.ai/audio-decisions/docs/integrations/pipecat).
 
 ## Development
 
