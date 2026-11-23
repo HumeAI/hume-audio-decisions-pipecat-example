@@ -1,0 +1,58 @@
+[project]
+name = "hume-audio-decisions-pipecat-example"
+version = "0.1.0"
+description = "A Pipecat voice agent that asks the Hume Audio Decisions API whether the user sounds frustrated."
+readme = "README.md"
+license = "MIT"
+# onnxruntime, a pipecat-ai dependency, has no Python 3.15 wheels yet.
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "pipecat-ai[hume,local,openai,silero]>=1.17.0",
+    "python-dotenv>=1.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "ruff>=0.17.5",
+]
+
+[tool.uv]
+required-version = ">=0.13.6"
+
+[tool.ruff.lint]
+select = [
+    "A",
+    "ASYNC",
+    "B",
+    "BLE",
+    "C4",
+    "DTZ",
+    "E",
+    "ERA",
+    "F",
+    "I",
+    "N",
+    "PIE",
+    "PL",
+    "PT",
+    "PTH",
+    "RET",
+    "RUF",
+    "S",
+    "SIM",
+    "T20",
+    "TC",
+    "TID",
+    "UP",
+    "W",
+]
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+enable_error_code = [
+    "possibly-undefined",
+    "redundant-expr",
+    "truthy-bool",
+]
