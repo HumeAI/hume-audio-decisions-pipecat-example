@@ -5,7 +5,11 @@ import sys
 from dotenv import load_dotenv
 from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.classifiers.base_classifier import YesNoQuestion
+from pipecat.classifiers.base_classifier import (
+    ChoiceQuestion,
+    ScoreQuestion,
+    YesNoQuestion,
+)
 from pipecat.classifiers.hume.audio_decisions.classifier import HumeAudioClassifier
 from pipecat.expressive.perception import format_perception
 from pipecat.expressive.policy import ExpressionPolicy
@@ -83,6 +87,33 @@ async def main() -> None:
                     "frustrated, from 0 to 1."
                 ),
             ),
+            "speakers": PerceptionQuestion(
+                question=ChoiceQuestion(
+                    instructions="How many distinct speakers are there?",
+                    options={
+                        "one": None,
+                        "two": None,
+                        "three_or_more": None,
+                    },
+                ),
+                description=(
+                    "How many distinct voices were in the user's audio, with how "
+                    "likely each count is."
+                ),
+            ),
+            "intelligibility": PerceptionQuestion(
+                question=ScoreQuestion(
+                    instructions=(
+                        "How much of the speaker's speech can a listener understand?"
+                    ),
+                    levels=["Almost none", "Some", "Most", "All"],
+                ),
+                description=(
+                    "How much of the user's speech a listener could understand, as a "
+                    "position on a scale from 0 (almost none) to 3 (all). It is a "
+                    "measure, not a confidence, so a low value is a real reading."
+                ),
+            ),
         },
         timeout=2.0,
     )
@@ -127,6 +158,13 @@ async def main() -> None:
                 guidance=[
                     "If frustration is 0.6 or above, acknowledge once that the user "
                     "sounds frustrated, then focus on helping.",
+                    "If speakers is two or three_or_more at 0.5 or above, someone "
+                    "near the user may be talking too: answer only what the user "
+                    "asked you, and if the words seem meant for someone else, ask "
+                    "whether they're talking to you.",
+                    "If intelligibility is below 1.5, the transcription may be wrong: "
+                    "say back what you heard and ask the user to confirm or repeat it "
+                    "before acting on it.",
                 ],
             ),
         ),

@@ -46,8 +46,8 @@ A Pipecat voice agent that you talk to from the terminal. When you stop speaking
 
 ## Talking to the bot
 
-1. Speak, then pause. When your turn ends, the terminal logs what the LLM receives: the reading, then your words, as in `User: ([frustration value=0.82]) This is the third time I've asked.`
-2. A yes or no question's value estimates the share of raters who would answer yes, from 0 to 1. The `ExpressionPolicy` guidance tells the LLM what to do with it, such as acknowledging frustration at 0.6 or above.
+1. Speak, then pause. When your turn ends, the terminal logs what the LLM receives: the reading, then your words, as in `User: ([frustration value=0.82],[speakers one=0.97, two=0.02],[intelligibility value=2.9]) This is the third time I've asked.`
+2. The bot asks one question of each type. `frustration` is a yes or no question, and its value estimates the share of raters who would answer yes, from 0 to 1. `speakers` is a choice question about how many voices are in your audio, shown as its two likeliest options with their probabilities. Without headphones it can count the bot's own voice. `intelligibility` is a score question, shown as a position from 0 (almost none of the speech can be understood) to 3 (all of it). The `ExpressionPolicy` guidance tells the LLM what to do with each: acknowledge frustration at 0.6 or above, answer only you when a second voice is likely, and confirm what it heard when intelligibility is below 1.5.
 3. `(no reading)` means the turn has no answer. Either the answer arrived more than 2 seconds after you stopped speaking, which is logged as a warning, or the request failed, which is logged as an error. `HTTP 401` in that error means the Hume API key is wrong, and `HTTP 403` means your organization lacks Audio Decisions access. The bot keeps running without readings until you fix the key.
 4. Even a short reply is sent, since each clip starts up to a second before you speak, but readings are most reliable with at least 5 seconds of speech.
 
@@ -55,13 +55,13 @@ A Pipecat voice agent that you talk to from the terminal. When you stop speaking
 
 1. `PerceptionSource` pairs `HumeAudioClassifier` with the questions to ask, each keyed by the name that appears in the reading.
 2. `PerceptionReader` sits after speech-to-text. Each time Silero VAD reports the end of speech, it sends the clip to the API, and it holds the transcription until the answer arrives, for up to 2 seconds after you stop speaking.
-3. With `enable_expressive_conversation` on, the reading goes at the head of the user's message, and Pipecat tells the LLM how to read it. The `guidance` of the `ExpressionPolicy` says what to do at 0.6 or above. OpenAI TTS performs no expression tags, so Pipecat warns at startup that the policy's tags aren't taught; the guidance still reaches the LLM.
+3. With `enable_expressive_conversation` on, the reading goes at the head of the user's message, and Pipecat tells the LLM how to read it. The `guidance` of the `ExpressionPolicy` says what to do with each signal. OpenAI TTS performs no expression tags, so Pipecat warns at startup that the policy's tags aren't taught; the guidance still reaches the LLM.
 4. `log_turn` logs each transcribed user turn with its reading.
 
 ## Adapt it
 
 1. To ask something else, change the question in `questions`, or add more. Each name appears in the reading. See [Writing questions](https://dev.hume.ai/audio-decisions/docs/writing-questions).
-2. The 0.6 threshold is in the `ExpressionPolicy` guidance. Set yours from your own calls, as in [Setting thresholds](https://dev.hume.ai/audio-decisions/docs/interpreting-answers#setting-thresholds).
+2. The thresholds are in the `ExpressionPolicy` guidance. Set yours from your own calls, as in [Setting thresholds](https://dev.hume.ai/audio-decisions/docs/interpreting-answers#setting-thresholds).
 3. Any Pipecat speech-to-text, LLM, or text-to-speech service can replace the OpenAI ones. With a text-to-speech service that performs expression tags, the `ExpressionPolicy` can also choose how replies are spoken, as on the [Pipecat integration page](https://dev.hume.ai/audio-decisions/docs/integrations/pipecat).
 
 ## Development
